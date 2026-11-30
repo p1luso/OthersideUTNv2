@@ -44504,11 +44504,11 @@ MonoBehaviour:
   _pause: {fileID: 469134453}
   postInteractableText: {fileID: 144722842}
   texts:
-  - "\"No tengo respuestas sobre la raz\xF3n de tu ubicaci\xF3n actual, pero la mayor\xEDa de nosotros estamos aqu\xED para cumplir una condena. Probablemente sea lo mismo para ti.\""
-  - "\"Estamos condenados a mostrar la verdad a aquellos que a\xFAn pueden caminar, mientras que los cascarones est\xE1n destinados a castigarte, por mucho dolor que eso les cause a ellos.\""
-  - "\"\xBFC\xF3mo puedes estar tan seguro de que mereces dejar este lugar? Quiz\xE1s a\xFAn est\xE1s en el camino de la redenci\xF3n.\"\n"
-  - "\"Estos actos de liberaci\xF3n te sirven tanto a ti como a nosotros. No est\xE1s lejos de liberarte a ti mismo.\"\n"
-  - "\"Desciende con calma en el abismo. Libera a m\xE1s de nosotros. Pero no aqu\xED, ya no quedamos m\xE1s aqu\xED. El pilar, alma perdida. Encuentra el pilar principal y sum\xE9rgete profundamente.\"\n"
+  - "Si est\xE1s leyendo esto, ya pas\xF3 otra vez.\nDespertaste con la vela en la mano y no te acord\xE1s de nada. Yo tampoco me acordaba.\n\nJunt\xE1 las almas. Pero no conf\xEDes en el pilar.\n\n<size=80%><i>\u2014 vos, intento {p}</i></size>"
+  - "Las cosas que caminan en la oscuridad no son guardianes.\nMirales las manos. Mirales la ropa.\n\nSon los que se cansaron de intentarlo.\nSon nosotros.\n\n<size=80%><i>\u2014 vos, intento {p7}</i></size>"
+  - "Cada alma que liber\xE1s apaga una luz.\nLo s\xE9 porque la \xFAltima vez cont\xE9 las l\xE1mparas: cinco almas, cinco luces.\n\nCuando no quede ninguna, ya no vas a poder volver atr\xE1s.\n\n<size=80%><i>\u2014 vos, intento {p3}</i></size>"
+  - "Ya no s\xE9 si las almas son de otros.\nUna me habl\xF3 con mi voz.\nMe pidi\xF3 perd\xF3n.\n\nNo me acuerdo por qu\xE9.\n\n<size=80%><i>\u2014 vos, intento {p2}</i></size>"
+  - "El pilar no es una salida. Es donde empieza todo.\nBaj\xE9 muchas veces. Siempre despierto ac\xE1.\n\nSi esta vez decid\xEDs bajar igual, al menos dejate una nota mejor que esta.\n\n<size=80%><i>\u2014 vos, intento {p}</i></size>"
   fadeInSeconds: 0.6
   fadeOutSeconds: 0.35
   muffledCutoff: 900
@@ -53976,13 +53976,8 @@ MonoBehaviour:
   textMeshPro: {fileID: 975704755}
   player: {fileID: 86989626}
   texts:
-  - 'Usa las teclas WASD para moverte y SHIFT para correr.
-
-    Usa clic izquierdo para interactuar y clic derecho para encender y apagar tu vela.
-
-
-    Presiona E para continuar...'
-  - "Encuentra las almas perdidas esparcidas por este limbo, solo entonces hallar\xE1s una salida.\nCuidado con los carceleros, utiliza la velocidad y el sigilo a tu favor.\n\nPresiona E para continuar..."
+  - "Us\xE1 WASD para moverte y SHIFT para correr. CTRL para agacharte.\nClic izquierdo para interactuar, clic derecho para encender y apagar la vela.\n\n<size=80%>Presion\xE1 E para continuar...</size>"
+  - "Encontr\xE1 las cinco almas perdidas en este limbo.\nDicen que el pilar central es la salida.\n\n<size=80%>Presion\xE1 E para continuar...</size>"
   _text: 0
   lastText: 2
   textFadeSpeed: 1
@@ -64671,7 +64666,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 150
   m_TargetDisplay: 0
 --- !u!1 &1917142981
 GameObject:

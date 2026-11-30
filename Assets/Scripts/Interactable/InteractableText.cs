@@ -80,7 +80,8 @@ public class InteractableText : MonoBehaviour
         _busy = true;
 
         int index = Mathf.Clamp(playerInteraction.interactionCount - 1, 0, texts.Count - 1);
-        textMeshPro.text = texts.Count > 0 ? texts[index] : "";
+        // Notes are signed by the player's past attempts ({p}, {p2}... see LoopStory).
+        textMeshPro.text = texts.Count > 0 ? LoopStory.Format(texts[index]) : "";
         var c = textMeshPro.color; c.a = 1f; textMeshPro.color = c;
 
         // Freeze the world.

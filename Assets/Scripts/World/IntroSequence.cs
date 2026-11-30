@@ -12,8 +12,6 @@ public class IntroSequence : MonoBehaviour
     public float lineSeconds = 3.2f;
     public float fadeInSeconds = 3.5f;
 
-    const string RunsKey = "otherside.runs";
-
     Image _black;
     TextMeshProUGUI _text;
     Movement _movement;
@@ -21,9 +19,8 @@ public class IntroSequence : MonoBehaviour
 
     IEnumerator Start()
     {
-        int runs = PlayerPrefs.GetInt(RunsKey, 0) + 1;
-        PlayerPrefs.SetInt(RunsKey, runs);
-        PlayerPrefs.Save();
+        LoopStory.BeginRun();
+        int runs = LoopStory.Runs;
 
         Build();
         _movement = FindAnyObjectByType<Movement>();
@@ -35,7 +32,7 @@ public class IntroSequence : MonoBehaviour
 
         string[] lines = runs <= 1
             ? new[] { "...", "Otra vez esta oscuridad.", "Otra vez la vela en la mano.", "¿Cuántas veces van?" }
-            : new[] { "...", "Otra vez.", "Ya van " + runs + ".", "Esta vez no te olvides." };
+            : new[] { "...", "Otra vez.", LoopStory.Format("Intento {n}."), "Esta vez no te olvides." };
 
         float beat = 0f;
         foreach (var line in lines)

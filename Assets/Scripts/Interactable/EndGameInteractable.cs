@@ -59,7 +59,8 @@ public class EndGameInteractable : MonoBehaviour
         {
             if ((transform.position - playerTransform.position).magnitude < requiredDistance)
             {
-                SceneManager.LoadScene("EndGamev2");
+                // The pillar isn't a way out: play the descent, then the ending scene.
+                EndingSequence.Play("EndGamev2");
 
             }
         }
