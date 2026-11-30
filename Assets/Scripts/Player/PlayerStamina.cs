@@ -22,7 +22,7 @@ public class PlayerStamina : MonoBehaviour
         GameObject _player = GameObject.Find("Player");
         _sfx = _player.GetComponent<SFX>();
         staminaIncreasePerSecond = maxStamina / _timeToRecover;
-        _playerMovement = FindObjectOfType<Movement>();
+        _playerMovement = FindAnyObjectByType<Movement>();
 
         _sfx.InitializeAgitated();
     }

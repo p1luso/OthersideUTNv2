@@ -20,8 +20,8 @@ public class VisionController : MonoBehaviour
     void Awake()
     {
         _navMeshController = GetComponent<NavMeshController>();
-        _playerMovement = FindObjectOfType<Movement>();
-        candleLight = FindObjectOfType<CandleLight>();
+        _playerMovement = FindAnyObjectByType<Movement>();
+        candleLight = FindAnyObjectByType<CandleLight>();
         
     }
 

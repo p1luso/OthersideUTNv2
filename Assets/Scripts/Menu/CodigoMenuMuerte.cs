@@ -18,7 +18,7 @@ public class CodigoMenuMuerte : MonoBehaviour
         player = GameObject.FindGameObjectWithTag("Player").GetComponent<Player>();
         playerInteraction = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerInteraction>();
         playerMovement = GameObject.FindGameObjectWithTag("Player").GetComponent<Movement>();
-        codigoMenuPausa = GameObject.FindObjectOfType<CodigoMenuPausa>().GetComponent<CodigoMenuPausa>();
+        codigoMenuPausa = GameObject.FindAnyObjectByType<CodigoMenuPausa>().GetComponent<CodigoMenuPausa>();
     }
 
     public void Update()

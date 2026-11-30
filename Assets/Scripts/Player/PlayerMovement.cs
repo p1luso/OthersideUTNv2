@@ -111,6 +111,13 @@ public class Movement : MonoBehaviour
 
         _currentDir = Vector2.SmoothDamp(_currentDir, targetDir, ref _currentDirVelocity, _moveSmoothTime);
 
+        // Reset vertical speed on the ground so gravity doesn't pile up while walking
+        // (otherwise stepping off a ledge drops the player instantly).
+        if ((_isGrounded || _controller.isGrounded) && _velocityY < 0f)
+        {
+            _velocityY = -2f;
+        }
+
         _velocityY += _gravity * 2f * Time.deltaTime;
 
         Vector3 velocity = (transform.forward * _currentDir.y + transform.right * _currentDir.x) * _speed + Vector3.up * _velocityY;

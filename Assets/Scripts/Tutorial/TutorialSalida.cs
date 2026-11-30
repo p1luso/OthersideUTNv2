@@ -14,7 +14,7 @@ public class TutorialSalida : MonoBehaviour
     void Start()
     {
         _tutorialObject = GameObject.Find("Tutorial");
-        _playerMovement = FindObjectOfType<Movement>();
+        _playerMovement = FindAnyObjectByType<Movement>();
         canvasExit.SetActive(false);
         _audioSources = GameObject.FindGameObjectWithTag("Player").GetComponents<AudioSource>();
 

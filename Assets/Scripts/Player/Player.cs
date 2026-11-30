@@ -29,7 +29,7 @@ public class Player : MonoBehaviour
         _canvas.SetActive(false);
         GameObject _player = GameObject.Find("Player");
         _sfx = _player.GetComponent<SFX>();
-        damageEffect = FindObjectOfType<DamageEffect>(); // Encuentra el script DamageEffect en la escena
+        damageEffect = FindAnyObjectByType<DamageEffect>(); // Encuentra el script DamageEffect en la escena
         _stateMachine = GetComponent<StateMachine>();
         cameraShake = GetComponent<CameraShaker>();
         _healCDcounter = 0;

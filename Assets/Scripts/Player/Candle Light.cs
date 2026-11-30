@@ -1,4 +1,4 @@
-using Cinemachine;
+
 using UnityEngine;
 
 public class CandleLight : MonoBehaviour
@@ -7,7 +7,7 @@ public class CandleLight : MonoBehaviour
     public Light _light;
     public bool lightOn;
     public float zoomInDistance = 15f;  // Valor del Far Clip Plane al acercar
-    public CinemachineVirtualCamera _camera;
+    public Unity.Cinemachine.CinemachineVirtualCamera _camera;
 
     private float originalFarClipPlane;
     private bool originalFog;
