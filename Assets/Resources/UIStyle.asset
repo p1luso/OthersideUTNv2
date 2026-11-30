@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d09063ab4cc723544961ebf192b39cec, type: 3}
+  m_Name: UIStyle
+  m_EditorClassIdentifier: Assembly-CSharp::UIStyle
+  font: {fileID: 11400000, guid: 420f83d2d83b9e047b79b30adff8ea1e, type: 2}
+  plank: {fileID: 21300000, guid: ee88997de52caa34089e6688f092cc81, type: 3}
+  plankText: {r: 0, g: 0, b: 0, a: 1}
+  text: {r: 0.86, g: 0.82, b: 0.74, a: 1}
+  accent: {r: 0.62, g: 0.06, b: 0.05, a: 1}
+  backdrop: {r: 0.02, g: 0, b: 0, a: 0.95}

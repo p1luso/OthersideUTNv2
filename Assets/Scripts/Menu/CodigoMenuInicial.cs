@@ -37,10 +37,10 @@ public class CodigoMenuInicial : MonoBehaviour
 
     public void IrAMenudeOpciones()
     {
-        Debug.Log("Trigger de animación activado: Ir Menu Opciones");
-        animator.SetTrigger("Ir Menu Opciones");
+        // The new options screen (saved settings) replaces the old options panel.
+        // Hide the main menu behind it so the two don't overlap.
         menuPrincipal.SetActive(false);
-        menuOpciones.SetActive(true);
+        SettingsPanel.Open(() => menuPrincipal.SetActive(true));
     }
 
     public void IrAMenuPrincipal()

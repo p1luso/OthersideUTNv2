@@ -104,6 +104,33 @@ public static class ProceduralAudio
         return Make("Whisper", data);
     }
 
+    // Old paper being unfolded: a few crisp, uneven crackles.
+    public static AudioClip PaperRustle()
+    {
+        float length = 0.55f;
+        var data = new float[(int)(SampleRate * length)];
+        var rng = new System.Random(23);
+        float high = 0f, prev = 0f;
+        // Three overlapping crinkles at slightly random times.
+        float[] starts = { 0f, 0.09f + (float)rng.NextDouble() * 0.05f, 0.22f + (float)rng.NextDouble() * 0.08f };
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            float n = (float)rng.NextDouble() * 2f - 1f;
+            high = 0.9f * (high + n - prev);
+            prev = n;
+            float env = 0f;
+            foreach (float s in starts)
+            {
+                if (t >= s) env += Mathf.Exp(-(t - s) * 22f);
+            }
+            // Crackle: random gating makes it sound like paper, not hiss.
+            float gate = rng.NextDouble() < 0.35 ? 1f : 0.25f;
+            data[i] = Mathf.Clamp(high * env * gate * 0.45f, -1f, 1f);
+        }
+        return Make("PaperRustle", data);
+    }
+
     // A wick going out: a short hiss that fades into nothing.
     public static AudioClip Hiss()
     {

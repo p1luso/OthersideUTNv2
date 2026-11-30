@@ -52,7 +52,8 @@ public class PostInteractableText : MonoBehaviour
 
     public void ShowText()
     {
-        interactablesRemaining = interactablesRemaining -= 1;
+        // Count from the real tally, never from a separate counter that can drift.
+        interactablesRemaining = Mathf.Max(0, interaction.maxInteractions - interaction.interactionCount);
 
         SetPostInteractionText();
 

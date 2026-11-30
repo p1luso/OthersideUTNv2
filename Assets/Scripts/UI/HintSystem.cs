@@ -126,6 +126,6 @@ public class HintSystem : MonoBehaviour
         rt.anchorMax = new Vector2(0.5f, 0f);
         rt.pivot = new Vector2(0.5f, 0f);
         rt.sizeDelta = new Vector2(1400f, 160f);
-        rt.anchoredPosition = new Vector2(0f, 340f);   // well above the soul / tutorial text line
+        rt.anchoredPosition = new Vector2(0f, 400f);   // above the tutorial (40-150) and soul (170-330) lines
     }
 }
