@@ -9,7 +9,10 @@ using UnityEngine.AI;
 // Ways out: it's slower than walking, so you can always back away from it while
 // watching it; it never steps into the glow of the level's lamps; and it loses
 // interest once you're far enough away.
-[RequireComponent(typeof(Renderer))]
+//
+// The model can be this object's own renderer or any children's. If there's a
+// child named "Model", it gets a new crooked lean every time the Watcher moves
+// unseen, so each time you look back it's standing a little differently.
 public class Watcher : FearSource
 {
     [Header("Movement")]
@@ -36,6 +39,8 @@ public class Watcher : FearSource
     [Header("Model")]
     [Tooltip("Turn this if the statue's face doesn't point at the player.")]
     public float modelYawOffset = 0f;
+    [Tooltip("Largest random lean (degrees) given to the 'Model' child each time it moves.")]
+    public float maxLean = 14f;
 
     [Header("Safe light")]
     [Tooltip("It won't move while it's inside this fraction of a lamp's range.")]
@@ -54,7 +59,10 @@ public class Watcher : FearSource
     static Light[] _lamps;
 
     NavMeshAgent _agent;
-    Renderer _renderer;
+    Renderer[] _renderers;
+    Transform _model;
+    Quaternion _modelRestRotation;
+    bool _posedThisSpell;
     Camera _camera;
     Transform _player;
     Player _playerHealth;
@@ -67,7 +75,9 @@ public class Watcher : FearSource
 
     void Start()
     {
-        _renderer = GetComponent<Renderer>();
+        _renderers = GetComponentsInChildren<Renderer>();
+        _model = transform.Find("Model");
+        if (_model != null) _modelRestRotation = _model.localRotation;
         _camera = Camera.main;
         var playerObject = GameObject.FindGameObjectWithTag("Player");
         _player = playerObject.transform;
@@ -76,8 +86,9 @@ public class Watcher : FearSource
 
         // The model's pivot isn't at its feet. Drop it onto the NavMesh first, or
         // Unity refuses to create the agent.
-        float pivotHeight = transform.position.y - _renderer.bounds.min.y;
-        Vector3 feet = new Vector3(transform.position.x, _renderer.bounds.min.y, transform.position.z);
+        Bounds start = ModelBounds();
+        float pivotHeight = transform.position.y - start.min.y;
+        Vector3 feet = new Vector3(transform.position.x, start.min.y, transform.position.z);
         if (NavMesh.SamplePosition(feet, out var floor, 5f, NavMesh.AllAreas)) transform.position = floor.position;
 
         _agent = GetComponent<NavMeshAgent>();
@@ -148,6 +159,7 @@ public class Watcher : FearSource
         if (Observed)
         {
             Freeze();
+            _posedThisSpell = false;
             // You turn around and it's right there.
             if (!wasObserved && distance < revealDistance && Vector3.Distance(transform.position, _lastSeenPosition) > 0.5f)
             {
@@ -176,9 +188,36 @@ public class Watcher : FearSource
         Hunt();
     }
 
+    Bounds ModelBounds()
+    {
+        Bounds b = new Bounds(transform.position, Vector3.zero);
+        bool first = true;
+        foreach (var r in _renderers)
+        {
+            if (r == null || !r.enabled) continue;
+            if (first) { b = r.bounds; first = false; }
+            else b.Encapsulate(r.bounds);
+        }
+        return b;
+    }
+
+    // A new crooked stance for each stretch of moving unseen.
+    void NewPose()
+    {
+        if (_model == null || maxLean <= 0f) return;
+        float pitch = Random.Range(-maxLean * 0.6f, maxLean);   // leans toward you more than away
+        float roll = Random.Range(-maxLean, maxLean);
+        _model.localRotation = _modelRestRotation * Quaternion.Euler(pitch, 0f, roll);
+    }
+
     void Hunt()
     {
         if (!_agent.isOnNavMesh) return;
+        if (!_posedThisSpell)
+        {
+            NewPose();
+            _posedThisSpell = true;
+        }
         _agent.isStopped = false;
         _repath -= Time.deltaTime;
         if (_repath <= 0f)
@@ -244,7 +283,7 @@ public class Watcher : FearSource
         if (FearDirector.Instance != null && FearDirector.Instance.CandleGuttering) return false;
 
         Vector3 eye = _camera.transform.position;
-        Bounds bounds = _renderer.bounds;
+        Bounds bounds = ModelBounds();
         float distance = Vector3.Distance(eye, bounds.center);
         if (distance > sightDistance) return false;
 
