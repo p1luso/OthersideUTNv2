@@ -49,17 +49,20 @@ MonoBehaviour:
   activationRadius: 45
   sightDistance: 40
   darkSightDistance: 3
-  attackDistance: 1.6
+  attackDistance: 2.4
   damage: 45
-  revealDistance: 4
+  revealDistance: 6
   relocateDistance: {x: 25, y: 40}
-  fearRadius: 20
+  fearRadius: 24
   modelYawOffset: 0
   maxLean: 14
   lampSafeFraction: 0.55
   minLampIntensity: 2
   stepVolume: 1
   stepSpacing: 1.9
+  sleepUntilFirstSoul: 1
+  randomStart: 1
+  minStartDistance: 55
 --- !u!1001 &7042393427318527540
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -70,15 +73,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 6a94555dba13e6a47a1cf4a92c96a7c6, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.5
+      value: 0.8
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 6a94555dba13e6a47a1cf4a92c96a7c6, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.5
+      value: 0.8
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 6a94555dba13e6a47a1cf4a92c96a7c6, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.5
+      value: 0.8
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 6a94555dba13e6a47a1cf4a92c96a7c6, type: 3}
       propertyPath: m_LocalPosition.x
@@ -86,7 +89,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 6a94555dba13e6a47a1cf4a92c96a7c6, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.8806081
+      value: 1.4089729
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 6a94555dba13e6a47a1cf4a92c96a7c6, type: 3}
       propertyPath: m_LocalPosition.z

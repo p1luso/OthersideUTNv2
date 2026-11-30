@@ -24,12 +24,23 @@ public class PeripheralStalker : MonoBehaviour
     [Tooltip("No figures above this fear: they belong to the quiet moments.")]
     [Range(0f, 1f)] public float maxFear = 0.6f;
 
+    [Header("Behind you")]
+    [Tooltip("Chance that a scare is a figure standing right behind the player instead of at the screen edge.")]
+    [Range(0f, 1f)] public float behindChance = 0.55f;
+    public Vector2 behindDistance = new Vector2(2.2f, 3.5f);
+    [Tooltip("If the player doesn't turn around within this time, it leaves unseen.")]
+    public float behindTimeout = 7f;
+    [Tooltip("How long it stays once seen, before vanishing (seconds).")]
+    public Vector2 revealHold = new Vector2(0.25f, 0.45f);
+
     [Header("Whispers")]
     public Vector2 whisperInterval = new Vector2(25f, 60f);
     [Range(0f, 1f)] public float whisperVolume = 0.5f;
 
     GameObject _figure;
+    GameObject _behind;          // the real-looking one that waits behind you
     float _figureAge;
+    float _behindAge, _revealTimer = -1f;
     float _nextFigure, _nextWhisper;
     Camera _camera;
     readonly List<AudioClip> _whispers = new List<AudioClip>();
@@ -37,7 +48,9 @@ public class PeripheralStalker : MonoBehaviour
     void Start()
     {
         _camera = Camera.main;
-        _figure = BuildFigure();
+        _figure = BuildFigure(true);
+        _behind = BuildFigure(false);
+        if (_behind != null) _behind.name = "Behind You";
         for (int i = 1; i <= 3; i++) _whispers.Add(ProceduralAudio.Whisper(i * 17));
         _nextFigure = Time.time + Random.Range(figureInterval.x, figureInterval.y);
         _nextWhisper = Time.time + Random.Range(whisperInterval.x, whisperInterval.y);
@@ -51,11 +64,16 @@ public class PeripheralStalker : MonoBehaviour
 
         float fear = FearDirector.Instance != null ? FearDirector.Instance.Fear : 0f;
 
-        if (_figure != null && _figure.activeSelf) TrackFigure();
+        if (_behind != null && _behind.activeSelf) TrackBehind();
+        else if (_figure != null && _figure.activeSelf) TrackFigure();
         else if (Time.time >= _nextFigure)
         {
             _nextFigure = Time.time + Random.Range(figureInterval.x, figureInterval.y);
-            if (fear <= maxFear) TryShowFigure();
+            if (fear <= maxFear)
+            {
+                bool shown = Random.value < behindChance && TryShowBehind();
+                if (!shown) TryShowFigure();
+            }
         }
 
         if (Time.time >= _nextWhisper)
@@ -118,6 +136,70 @@ public class PeripheralStalker : MonoBehaviour
         return false;
     }
 
+    // Something stands right behind the player. A whisper behind them invites
+    // them to turn; when they do, it's there, lit by their candle, for a moment.
+    public bool TryShowBehind()
+    {
+        if (_behind == null) return false;
+        if (_player == null) _player = GameObject.FindGameObjectWithTag("Player")?.transform;
+        if (_player == null) return false;
+        if (!NavMesh.SamplePosition(_player.position, out var under, 5f, NavMesh.AllAreas)) return false;
+
+        Transform cam = _camera.transform;
+        Vector3 back = -Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
+        for (int attempt = 0; attempt < 10; attempt++)
+        {
+            Vector3 dir = Quaternion.Euler(0f, Random.Range(-25f, 25f), 0f) * back;
+            Vector3 guess = under.position + dir * Random.Range(behindDistance.x, behindDistance.y);
+            if (!NavMesh.SamplePosition(guess, out var hit, 1f, NavMesh.AllAreas)) continue;
+            if (!ClearLine(cam.position, hit.position + Vector3.up * 1.4f)) continue;
+
+            _behind.transform.position = hit.position;
+            Vector3 look = cam.position - hit.position;
+            look.y = 0f;
+            _behind.transform.rotation = Quaternion.LookRotation(look);
+            _behind.SetActive(true);
+            // Parameters reset when the object is re-enabled, so set the pose now.
+            var animator = _behind.GetComponent<Animator>();
+            if (animator != null) animator.SetBool("Attack", true);
+            _behindAge = 0f;
+            _revealTimer = -1f;
+
+            // Breath / whisper right behind them, so they turn around.
+            if (_whispers.Count > 0)
+                AudioSource.PlayClipAtPoint(_whispers[Random.Range(0, _whispers.Count)], hit.position + Vector3.up * 1.6f, Mathf.Min(1f, whisperVolume * 1.6f));
+            return true;
+        }
+        return false;
+    }
+
+    void TrackBehind()
+    {
+        _behindAge += Time.deltaTime;
+        Transform cam = _camera.transform;
+        Vector3 toIt = _behind.transform.position + Vector3.up * 1.3f - cam.position;
+        float halfFov = Camera.VerticalToHorizontalFieldOfView(_camera.fieldOfView, _camera.aspect) * 0.5f;
+
+        if (_revealTimer < 0f)
+        {
+            // Waiting: the moment it comes into view, scare and start the countdown.
+            if (Vector3.Angle(Vector3.ProjectOnPlane(cam.forward, Vector3.up), Vector3.ProjectOnPlane(toIt, Vector3.up)) < halfFov * 0.85f)
+            {
+                FearDirector.Instance?.Jolt(1f, true);
+                _revealTimer = Random.Range(revealHold.x, revealHold.y);
+            }
+            else if (_behindAge > behindTimeout)
+            {
+                _behind.SetActive(false);   // they never turned around
+            }
+        }
+        else
+        {
+            _revealTimer -= Time.deltaTime;
+            if (_revealTimer <= 0f) _behind.SetActive(false);
+        }
+    }
+
     void TrackFigure()
     {
         _figureAge += Time.deltaTime;
@@ -147,11 +229,14 @@ public class PeripheralStalker : MonoBehaviour
         AudioSource.PlayClipAtPoint(_whispers[Random.Range(0, _whispers.Count)], cam.position + offset, whisperVolume);
     }
 
-    GameObject BuildFigure()
+    // faint = the pale, unlit silhouette for the screen edge; otherwise it keeps
+    // the model's own materials so the candle lights it up close.
+    GameObject BuildFigure(bool faint)
     {
         if (figurePrefab == null) return null;
         var figure = Instantiate(figurePrefab, transform);
         figure.name = "Hallucination";
+        figure.tag = "Untagged";   // never mistaken for a real enemy
         figure.transform.localScale = Vector3.one * figureScale;
 
         // Strip everything that would make it act like a real enemy.
@@ -159,6 +244,15 @@ public class PeripheralStalker : MonoBehaviour
         foreach (var agent in figure.GetComponentsInChildren<NavMeshAgent>(true)) DestroyImmediate(agent);
         foreach (var collider in figure.GetComponentsInChildren<Collider>(true)) DestroyImmediate(collider);
         foreach (var source in figure.GetComponentsInChildren<AudioSource>(true)) DestroyImmediate(source);
+
+        if (!faint)
+        {
+            foreach (var r in figure.GetComponentsInChildren<Renderer>(true)) r.allowOcclusionWhenDynamic = false;
+            var animator = figure.GetComponent<Animator>();
+            if (animator != null) animator.SetBool("Attack", true);   // arms up, mid-lunge
+            figure.SetActive(false);
+            return figure;
+        }
 
         var shader = Shader.Find("Unlit/Color");
         if (shader != null)

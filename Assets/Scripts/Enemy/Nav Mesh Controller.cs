@@ -35,6 +35,11 @@ public class NavMeshController : MonoBehaviour
     {
         if (!_navMeshAgent.pathPending)
         {
+            // It can't get any closer: count it as reached instead of waiting forever.
+            if (_navMeshAgent.pathStatus != NavMeshPathStatus.PathComplete && _navMeshAgent.velocity.sqrMagnitude < 0.01f)
+            {
+                return true;
+            }
             if (_navMeshAgent.remainingDistance <= _navMeshAgent.stoppingDistance)
             {
                 if (!_navMeshAgent.hasPath || _navMeshAgent.velocity.sqrMagnitude == 0f)
@@ -52,6 +57,10 @@ public class NavMeshController : MonoBehaviour
     float stoppingDistance = _navMeshAgent.stoppingDistance; // Aumenta la distancia de parada en 1.0f
     if (!_navMeshAgent.pathPending)
     {
+        if (_navMeshAgent.pathStatus != NavMeshPathStatus.PathComplete && _navMeshAgent.velocity.sqrMagnitude < 0.01f)
+        {
+            return true;   // as close as it can get
+        }
         if (_navMeshAgent.remainingDistance <= stoppingDistance)
         {
             if (!_navMeshAgent.hasPath || _navMeshAgent.velocity.sqrMagnitude == 0f)

@@ -69,6 +69,13 @@ public class WorldDirector : MonoBehaviour
     {
         SoulsCollected = Mathf.Clamp(count, 0, totalSouls);
 
+        // The first soul wakes the Watchers.
+        if (SoulsCollected == 1)
+        {
+            Watcher.WakeAll();
+            HintSystem.Instance?.Show("watchers-awake", "Algo despertó en la oscuridad.\nNo dejes de mirar a tu alrededor.");
+        }
+
         // The soul's own lamp dies.
         Light nearest = null;
         float best = soulLampRadius;

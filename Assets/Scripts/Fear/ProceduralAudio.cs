@@ -131,6 +131,48 @@ public static class ProceduralAudio
         return Make("PaperRustle", data);
     }
 
+    // Echolocation: two dry tongue-clicks close together.
+    public static AudioClip Click(int seed)
+    {
+        float length = 0.28f;
+        var data = new float[(int)(SampleRate * length)];
+        var rng = new System.Random(seed);
+        float band = 0f, low = 0f;
+        float[] starts = { 0f, 0.07f + (float)rng.NextDouble() * 0.04f };
+        float freq = 1800f + (float)rng.NextDouble() * 900f;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            float env = 0f;
+            foreach (float s in starts) if (t >= s) env += Mathf.Exp(-(t - s) * 140f);
+            float n = ((float)rng.NextDouble() * 2f - 1f) * env;
+            Resonate(ref band, ref low, n, freq, 0.04f);
+            data[i] = Mathf.Clamp(band * 3f, -1f, 1f);
+        }
+        return Make("Click", data);
+    }
+
+    // A hoarse, rising shriek for the moment it hears you.
+    public static AudioClip Shriek()
+    {
+        float length = 1.1f;
+        var data = new float[(int)(SampleRate * length)];
+        var rng = new System.Random(31);
+        float band = 0f, low = 0f, band2 = 0f, low2 = 0f;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            float pitch = 380f + 520f * Mathf.Clamp01(t / 0.5f);   // rises, then holds
+            float n = (float)rng.NextDouble() * 2f - 1f;
+            Resonate(ref band, ref low, n, pitch * 2.1f, 0.03f);
+            Resonate(ref band2, ref low2, n, pitch * 3.4f, 0.05f);
+            float voice = Mathf.Sin(2f * Mathf.PI * pitch * t) * 0.25f;
+            float env = Mathf.Clamp01(t * 25f) * Mathf.Clamp01((length - t) * 3f);
+            data[i] = Mathf.Clamp((band * 1.6f + band2 * 0.9f + voice) * env, -1f, 1f);
+        }
+        return Make("Shriek", data);
+    }
+
     // A wick going out: a short hiss that fades into nothing.
     public static AudioClip Hiss()
     {

@@ -53,7 +53,26 @@ public class Watcher : FearSource
     [Tooltip("Metres between footsteps, give or take a little.")]
     public float stepSpacing = 1.9f;
 
+    [Header("Waking and spawning")]
+    [Tooltip("Stays still and harmless until the player takes the first soul.")]
+    public bool sleepUntilFirstSoul = true;
+    [Tooltip("Start each game somewhere random on the map instead of where it was placed.")]
+    public bool randomStart = true;
+    [Tooltip("A random start is at least this far from the player.")]
+    public float minStartDistance = 55f;
+
     public bool Observed { get; private set; }
+    public bool IsAwake { get; private set; }
+
+    // Wakes every Watcher (WorldDirector calls this on the first soul).
+    public static void WakeAll()
+    {
+        foreach (var w in FindObjectsByType<Watcher>()) w.IsAwake = true;
+    }
+
+    // Random starts already taken this game, so two Watchers don't share one.
+    static readonly System.Collections.Generic.List<Vector3> _takenStarts = new System.Collections.Generic.List<Vector3>();
+    static Vector3[] _navVertices;
 
     // Lamps shared by every Watcher, found once per scene.
     static Light[] _lamps;
@@ -86,8 +105,15 @@ public class Watcher : FearSource
 
         // The model's pivot isn't at its feet. Drop it onto the NavMesh first, or
         // Unity refuses to create the agent.
+        IsAwake = !sleepUntilFirstSoul;
+
         Bounds start = ModelBounds();
         float pivotHeight = transform.position.y - start.min.y;
+        if (randomStart && PickRandomStart(out var spot))
+        {
+            transform.position = spot + Vector3.up * pivotHeight;
+            start = ModelBounds();
+        }
         Vector3 feet = new Vector3(transform.position.x, start.min.y, transform.position.z);
         if (NavMesh.SamplePosition(feet, out var floor, 5f, NavMesh.AllAreas)) transform.position = floor.position;
 
@@ -100,8 +126,8 @@ public class Watcher : FearSource
         // Agent sizes are in the object's local units, and this model is scaled
         // way down, so convert from metres.
         float unit = Mathf.Max(transform.lossyScale.y, 0.0001f);
-        _agent.radius = 0.4f / unit;
-        _agent.height = 2f / unit;
+        _agent.radius = 0.6f / unit;
+        _agent.height = 4f / unit;
         _agent.autoBraking = false;
         _agent.baseOffset = pivotHeight / unit;   // keeps its base on the floor
         if (_agent.isOnNavMesh) _agent.Warp(floor.position);
@@ -121,6 +147,40 @@ public class Watcher : FearSource
 
         _lastSeenPosition = transform.position;
     }
+
+    // A walkable spot far from the player, out of their sight, with a path to them.
+    bool PickRandomStart(out Vector3 spot)
+    {
+        spot = transform.position;
+        if (_navVertices == null || _navVertices.Length == 0) _navVertices = NavMesh.CalculateTriangulation().vertices;
+        if (_navVertices.Length == 0) return false;
+        _takenStarts.RemoveAll(p => p == Vector3.zero);
+
+        Vector3 eye = _player.position + Vector3.up * 0.5f;
+        var path = new NavMeshPath();
+        for (int i = 0; i < 300; i++)
+        {
+            Vector3 v = _navVertices[Random.Range(0, _navVertices.Length)];
+            if (!NavMesh.SamplePosition(v, out var hit, 1.5f, NavMesh.AllAreas)) continue;
+            Vector3 p = hit.position;
+            if (FlatDistance(p, _player.position) < minStartDistance) continue;
+            if (_takenStarts.Exists(t => FlatDistance(t, p) < 25f)) continue;
+            if (!Physics.Linecast(eye, p + Vector3.up, ~0, QueryTriggerInteraction.Ignore)) continue;   // visible from the start
+            if (!NavMesh.CalculatePath(p, _player.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
+            {
+                // The player's pivot floats; try the floor under them.
+                if (!NavMesh.SamplePosition(_player.position, out var under, 5f, NavMesh.AllAreas)
+                    || !NavMesh.CalculatePath(p, under.position, NavMesh.AllAreas, path)
+                    || path.status != NavMeshPathStatus.PathComplete) continue;
+            }
+            _takenStarts.Add(p);
+            spot = p;
+            return true;
+        }
+        return false;
+    }
+
+    void OnDestroy() { _takenStarts.Clear(); _navVertices = null; }
 
     void FindLamps()
     {
@@ -151,6 +211,7 @@ public class Watcher : FearSource
     void Update()
     {
         if (Time.timeScale == 0f || _player == null) return;
+        if (!IsAwake) { Freeze(); Observed = false; return; }
 
         float distance = FlatDistance(transform.position, _player.position);
         bool wasObserved = Observed;
@@ -335,6 +396,7 @@ public class Watcher : FearSource
 
     public override float FearFor(Vector3 playerPosition)
     {
+        if (!IsAwake) return 0f;
         float distance = FlatDistance(transform.position, playerPosition);
         if (distance > fearRadius) return 0f;
         float closeness = 1f - distance / fearRadius;

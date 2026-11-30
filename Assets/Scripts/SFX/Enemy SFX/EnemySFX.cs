@@ -101,6 +101,29 @@ public class EnemySFX : MonoBehaviour
         StartCoroutine(FadeOut(_audioSource3));
     }
 
+    // While chasing, the breath carries much further and sits partly "in your
+    // head", so you feel it on your neck instead of hearing a faint sound far off.
+    float _baseMinDistance = -1f, _baseBlend, _baseMaxDistance;
+    int _basePriority;
+
+    public void SetChasing(bool chasing)
+    {
+        if (_audioSource1 == null) return;
+        if (_baseMinDistance < 0f)
+        {
+            _baseMinDistance = _audioSource1.minDistance;
+            _baseMaxDistance = _audioSource1.maxDistance;
+            _baseBlend = _audioSource1.spatialBlend;
+            _basePriority = _audioSource1.priority;
+        }
+        float targetMin = chasing ? 10f : _baseMinDistance;
+        float targetBlend = chasing ? 0.7f : _baseBlend;
+        _audioSource1.minDistance = Mathf.MoveTowards(_audioSource1.minDistance, targetMin, Time.deltaTime * 12f);
+        _audioSource1.spatialBlend = Mathf.MoveTowards(_audioSource1.spatialBlend, targetBlend, Time.deltaTime * 0.8f);
+        _audioSource1.maxDistance = chasing ? Mathf.Max(_baseMaxDistance, 50f) : _baseMaxDistance;
+        _audioSource1.priority = chasing ? 0 : _basePriority;
+    }
+
     private void CrossfadeBreathSound(AudioClip newClip)
     {
         if (currentBreathCoroutine != null)

@@ -108,12 +108,14 @@ public class FearDirector : MonoBehaviour
         if (Time.timeScale == 0f)
         {
             _droneSource.volume = 0f;
+            if (_panicSource != null) _panicSource.volume = 0f;
             return;
         }
 
         UpdateFear();
         UpdateHeartbeat();
         _droneSource.volume = Fear * Fear * maxDroneVolume;
+        UpdatePanicBreath();
         UpdateScreen();
         UpdateCandle();
         UpdatePhantoms();
@@ -142,8 +144,11 @@ public class FearDirector : MonoBehaviour
             proximity = proximity * proximity * (3f - 2f * proximity);   // smoothstep
 
             float stateFactor = 0.55f;
+            bool chasing = state is ChaseState || state is AttackState;
+            var sfx = sm.GetComponent<EnemySFX>();
+            if (sfx != null) sfx.SetChasing(chasing);
             if (state is AlertState) stateFactor = 0.8f;
-            if (state is ChaseState || state is AttackState)
+            if (chasing)
             {
                 stateFactor = 1f;
                 target = Mathf.Max(target, chaseFloor);
@@ -184,6 +189,27 @@ public class FearDirector : MonoBehaviour
         Fear = Mathf.Max(Fear, 0.75f);
         _gutterTimer = 0.6f;
         _nextBeat = 0f;   // heart jumps right away
+    }
+
+    // The player's own ragged breathing, rising with fear (uses the game's AGITATED clip).
+    [Header("Player's breathing")]
+    [Range(0f, 1f)] public float maxPanicBreathVolume = 0.75f;
+    [Tooltip("Fear at which the player starts breathing hard.")]
+    [Range(0f, 1f)] public float panicBreathStart = 0.5f;
+    AudioSource _panicSource;
+
+    void UpdatePanicBreath()
+    {
+        if (_panicSource == null)
+        {
+            var playerSfx = GetComponent<SFX>();
+            if (playerSfx == null || playerSfx._agitated == null) return;
+            _panicSource = MakeSource("Fear Panic Breath", playerSfx._agitated, true);
+            _panicSource.Play();
+        }
+        float k = Mathf.InverseLerp(panicBreathStart, 1f, Fear);
+        _panicSource.volume = Mathf.MoveTowards(_panicSource.volume, k * k * maxPanicBreathVolume, Time.deltaTime * 0.8f);
+        _panicSource.pitch = Mathf.Lerp(0.95f, 1.12f, k);
     }
 
     void UpdateHeartbeat()
