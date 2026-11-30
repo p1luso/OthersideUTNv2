@@ -25384,6 +25384,24 @@ MonoBehaviour:
   phantomInterval: {x: 35, y: 80}
   phantomVolume: 0.6
   phantomMaxFear: 0.25
+--- !u!114 &701527663
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 701527653}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abe15c676f8855f459baaa21a5ee4060, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CandleWax
+  burnSeconds: 240
+  finalBurnMultiplier: 1.6
+  refillSeconds: 6
+  lampFraction: 0.55
+  lowWax: 0.25
+  wax: 1
 --- !u!1 &706897619
 GameObject:
   m_ObjectHideFlags: 0
@@ -42278,6 +42296,57 @@ Transform:
   m_Children: []
   m_Father: {fileID: 62688229}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1133985733
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1133985734}
+  - component: {fileID: 1133985735}
+  m_Layer: 0
+  m_Name: World
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1133985734
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1133985733}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1311632785}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1133985735
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1133985733}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bdd850ddc90f5b48b9f9212cd898f74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldDirector
+  totalSouls: 5
+  soulLampRadius: 9
+  lampDeathSeconds: 2.5
+  finalFogMultiplier: 2.6
+  finalWatcherSpeed: 5.8
+  finalWatcherRadius: 80
+  finalHallucinationInterval: 0.35
 --- !u!43 &1136805722
 Mesh:
   m_ObjectHideFlags: 0
@@ -46592,6 +46661,7 @@ Transform:
   - {fileID: 1836997360}
   - {fileID: 1342358760}
   - {fileID: 463847802}
+  - {fileID: 1133985734}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1319415933
@@ -75579,6 +75649,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5862244262302914596, guid: bec8fde454dc7df43b7d2ddb555a4c1f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 701527662}
+    - targetCorrespondingSourceObject: {fileID: 5862244262302914596, guid: bec8fde454dc7df43b7d2ddb555a4c1f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 701527663}
     - targetCorrespondingSourceObject: {fileID: 2325619092330312574, guid: bec8fde454dc7df43b7d2ddb555a4c1f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 896583387}

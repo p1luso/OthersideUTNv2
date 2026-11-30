@@ -104,6 +104,25 @@ public static class ProceduralAudio
         return Make("Whisper", data);
     }
 
+    // A wick going out: a short hiss that fades into nothing.
+    public static AudioClip Hiss()
+    {
+        float length = 0.8f;
+        var data = new float[(int)(SampleRate * length)];
+        var rng = new System.Random(5);
+        float high = 0f, prev = 0f;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            float n = (float)rng.NextDouble() * 2f - 1f;
+            high = 0.85f * (high + n - prev);   // simple high-pass: airy, not rumbly
+            prev = n;
+            float env = Mathf.Clamp01(t * 80f) * Mathf.Exp(-t * 4.5f);
+            data[i] = high * env * 0.5f;
+        }
+        return Make("Hiss", data);
+    }
+
     // State-variable band-pass: 'band' is the output, 'low' is internal state.
     static void Resonate(ref float band, ref float low, float x, float freq, float damping)
     {

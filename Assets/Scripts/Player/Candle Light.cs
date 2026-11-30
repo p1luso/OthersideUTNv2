@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class CandleLight : MonoBehaviour
@@ -16,6 +15,12 @@ public class CandleLight : MonoBehaviour
     public Color fogColor = Color.gray;
     public float fogDensity = 0.05f;
 
+    // False when the candle has burned out (see CandleWax): it can't be lit.
+    [HideInInspector] public bool canLight = true;
+
+    // True while the flame is burning.
+    public bool IsLit => _light != null && _light.enabled;
+
     void Start()
     {
         // Almacena el valor original del Far Clip Plane
@@ -27,14 +32,25 @@ public class CandleLight : MonoBehaviour
         originalFogDensity = RenderSettings.fogDensity;
     }
 
+    // Puts the flame out (or back on, if it's allowed to burn).
+    public void SetLit(bool lit)
+    {
+        if (lit && !canLight) return;
+        if (IsLit == lit) return;
+        lightOn = !lit;
+        _light.enabled = lit;
+        _candle.gameObject.SetActive(lit);
+    }
+
     void Update()
     {
         if (Input.GetKeyDown(KeyCode.Mouse1))
         {
-            lightOn = !lightOn; // Cambia el estado de la luz
-            _light.enabled = !_light.enabled;
-            _candle.gameObject.SetActive(!_candle.gameObject.activeSelf);
+            SetLit(!IsLit);
         }
+
+        // The world thickens as souls are taken (WorldDirector).
+        float fogScale = WorldDirector.Instance != null ? WorldDirector.Instance.FogMultiplier : 1f;
 
         if (enabled)
         {
@@ -45,16 +61,16 @@ public class CandleLight : MonoBehaviour
                 // Configura la niebla
                 RenderSettings.fog = true;
                 RenderSettings.fogColor = fogColor;
-                RenderSettings.fogDensity = fogDensity;
+                RenderSettings.fogDensity = fogDensity * fogScale;
             }
             else
             {
                 _camera.m_Lens.FarClipPlane = originalFarClipPlane;
 
                 // Restaura los valores originales de la niebla
-                RenderSettings.fog = originalFog;
+                RenderSettings.fog = originalFog || fogScale > 1f;
                 RenderSettings.fogColor = originalFogColor;
-                RenderSettings.fogDensity = originalFogDensity;
+                RenderSettings.fogDensity = originalFogDensity * fogScale;
             }
         }
     }
