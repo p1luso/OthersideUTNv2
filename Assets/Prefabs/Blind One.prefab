@@ -2312,7 +2312,7 @@ MonoBehaviour:
   attackDistance: 2
   damage: 35
   attackCooldown: 2
-  wakeOnSoul: 2
+  wakeOnSoul: 3
   randomStart: 1
   minStartDistance: 45
   clickVolume: 0.9

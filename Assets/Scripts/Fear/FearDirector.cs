@@ -128,7 +128,7 @@ public class FearDirector : MonoBehaviour
 
         foreach (var sm in _enemies)
         {
-            if (sm == null) continue;
+            if (sm == null || !sm.isActiveAndEnabled) continue;   // asleep (WakeOnSoul)
             Enemy state = sm._currentState;
 
             // An enemy switching into chase from anything else just spotted you.

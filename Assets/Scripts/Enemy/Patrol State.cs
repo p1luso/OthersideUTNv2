@@ -3,11 +3,19 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
+// Slow, heavy patrol: the cascarón shambles from waypoint to waypoint and stops
+// at each one to listen, head turning, before moving on.
 public class PatrolState : Enemy
 {
     public Transform[] _wayPoints;
+    [Tooltip("Walking speed while patrolling (the player walks at 6).")]
+    public float patrolSpeed = 1.9f;
+    [Tooltip("Seconds it stands listening at each waypoint.")]
+    public Vector2 listenPause = new Vector2(2f, 5f);
     private int _nextWayPoint;
     private NavMeshAgent _agent;
+    private float _listenTimer;
+    private Transform _player;
 
     protected override void Awake()
     {
@@ -18,7 +26,8 @@ public class PatrolState : Enemy
 
     void Update()
     {
-        _playerPosition = GameObject.FindGameObjectWithTag("Player").transform.position;
+        if (_player == null) _player = GameObject.FindGameObjectWithTag("Player").transform;
+        _playerPosition = _player.position;
         RaycastHit hit;
         if (_visionController.CanSeePlayer(out hit))
         {
@@ -26,7 +35,28 @@ public class PatrolState : Enemy
             _stateMachine.ChangeState(_stateMachine._chaseState);
             return;
         }
-        if (_navMeshController.IsDestinationReached() || IsStuck())
+
+        // Standing still, listening.
+        if (_listenTimer > 0f)
+        {
+            _listenTimer -= Time.deltaTime;
+            transform.Rotate(0f, Mathf.Sin(Time.time * 0.9f) * 35f * Time.deltaTime, 0f);
+            if (_listenTimer <= 0f)
+            {
+                _nextWayPoint = (_nextWayPoint + 1) % _wayPoints.Length;
+                SetAnimator(EnemyAnimatorState.Walk);
+                UpdateWayPoints();
+            }
+            return;
+        }
+
+        if (_navMeshController.IsDestinationReached())
+        {
+            _listenTimer = Random.Range(listenPause.x, listenPause.y);
+            _navMeshController.Stop();
+            SetAnimator(EnemyAnimatorState.Idle);
+        }
+        else if (IsStuck())
         {
             _nextWayPoint = (_nextWayPoint + 1) % _wayPoints.Length;
             UpdateWayPoints();
@@ -43,7 +73,7 @@ public class PatrolState : Enemy
     {
         _stuckTimer += Time.deltaTime;
         if (_stuckTimer < StuckSeconds) return false;
-        bool stuck = Vector3.Distance(transform.position, _stuckFrom) < 0.5f;
+        bool stuck = Vector3.Distance(transform.position, _stuckFrom) < 0.3f;
         _stuckFrom = transform.position;
         _stuckTimer = 0f;
         return stuck;
@@ -51,12 +81,15 @@ public class PatrolState : Enemy
 
     void OnEnable()
     {
+        _agent.speed = patrolSpeed;
+        _listenTimer = 0f;
         SetAnimator(EnemyAnimatorState.Walk);
         UpdateWayPoints();
     }
 
     void UpdateWayPoints()
     {
+        _agent.speed = patrolSpeed;
         _stuckFrom = transform.position;
         _stuckTimer = 0f;
         // Aim at the NavMesh under the waypoint, not the marker itself (it may float or sit in a wall).

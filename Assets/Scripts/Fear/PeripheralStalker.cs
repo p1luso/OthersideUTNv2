@@ -24,6 +24,12 @@ public class PeripheralStalker : MonoBehaviour
     [Tooltip("No figures above this fear: they belong to the quiet moments.")]
     [Range(0f, 1f)] public float maxFear = 0.6f;
 
+    [Header("Pacing")]
+    [Tooltip("No figures at all for this many seconds after the game starts.")]
+    public float quietStartSeconds = 90f;
+    [Tooltip("Figures behind the player only start after this many souls.")]
+    public int behindFromSoul = 1;
+
     [Header("Behind you")]
     [Tooltip("Chance that a scare is a figure standing right behind the player instead of at the screen edge.")]
     [Range(0f, 1f)] public float behindChance = 0.55f;
@@ -69,9 +75,10 @@ public class PeripheralStalker : MonoBehaviour
         else if (Time.time >= _nextFigure)
         {
             _nextFigure = Time.time + Random.Range(figureInterval.x, figureInterval.y);
-            if (fear <= maxFear)
+            int souls = WorldDirector.Instance != null ? WorldDirector.Instance.SoulsCollected : 0;
+            if (fear <= maxFear && Time.timeSinceLevelLoad >= quietStartSeconds)
             {
-                bool shown = Random.value < behindChance && TryShowBehind();
+                bool shown = souls >= behindFromSoul && Random.value < behindChance && TryShowBehind();
                 if (!shown) TryShowFigure();
             }
         }
@@ -244,6 +251,9 @@ public class PeripheralStalker : MonoBehaviour
         foreach (var agent in figure.GetComponentsInChildren<NavMeshAgent>(true)) DestroyImmediate(agent);
         foreach (var collider in figure.GetComponentsInChildren<Collider>(true)) DestroyImmediate(collider);
         foreach (var source in figure.GetComponentsInChildren<AudioSource>(true)) DestroyImmediate(source);
+        // The Ghoul prefab sleeps (WakeOnSoul hides it on Awake): make sure this copy is visible.
+        foreach (var r in figure.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+        foreach (var a in figure.GetComponentsInChildren<Animator>(true)) a.enabled = true;
 
         if (!faint)
         {

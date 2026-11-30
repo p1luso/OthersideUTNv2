@@ -42630,6 +42630,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldDirector
   totalSouls: 5
+  watcherWakeSoul: 2
   soulLampRadius: 9
   lampDeathSeconds: 2.5
   finalFogMultiplier: 2.6
@@ -44145,6 +44146,52 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
+--- !u!1 &1185105187
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1185105188}
+  - component: {fileID: 1185105189}
+  m_Layer: 0
+  m_Name: Intro
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1185105188
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1185105187}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1311632785}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1185105189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1185105187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 663d9f4f48455b54ca9ced387246c5bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IntroSequence
+  lineSeconds: 3.2
+  fadeInSeconds: 3.5
 --- !u!1 &1190135819
 GameObject:
   m_ObjectHideFlags: 0
@@ -47007,6 +47054,7 @@ Transform:
   - {fileID: 1133985734}
   - {fileID: 1298538748}
   - {fileID: 1712166317}
+  - {fileID: 1185105188}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1319415933
@@ -63747,6 +63795,8 @@ MonoBehaviour:
   vanishAngle: 14
   maxLifetime: 6
   maxFear: 0.6
+  quietStartSeconds: 90
+  behindFromSoul: 1
   behindChance: 0.55
   behindDistance: {x: 2.2, y: 3.5}
   behindTimeout: 7

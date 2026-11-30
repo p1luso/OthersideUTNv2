@@ -16,6 +16,10 @@ public class WorldDirector : MonoBehaviour
     [Tooltip("Souls needed to finish. Read from PlayerInteraction when it exists.")]
     public int totalSouls = 5;
 
+    [Header("Pacing")]
+    [Tooltip("Soul that wakes the Watchers.")]
+    public int watcherWakeSoul = 2;
+
     [Header("Lamps")]
     [Tooltip("A lamp this close to a soul belongs to it and dies when the soul is taken.")]
     public float soulLampRadius = 9f;
@@ -69,8 +73,12 @@ public class WorldDirector : MonoBehaviour
     {
         SoulsCollected = Mathf.Clamp(count, 0, totalSouls);
 
-        // The first soul wakes the Watchers.
+        // The cascarones wake with the first soul (WakeOnSoul); the Watchers with the second.
         if (SoulsCollected == 1)
+        {
+            HintSystem.Instance?.Show("ghouls-awake", "A lo lejos, algo empezó a caminar.");
+        }
+        if (SoulsCollected == watcherWakeSoul)
         {
             Watcher.WakeAll();
             HintSystem.Instance?.Show("watchers-awake", "Algo despertó en la oscuridad.\nNo dejes de mirar a tu alrededor.");

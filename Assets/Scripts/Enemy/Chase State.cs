@@ -29,26 +29,60 @@ public class ChaseState : Enemy
         }
     }
 
+    [Tooltip("When it first spots you it freezes this long, turns to you and shrieks, then charges.")]
+    public float noticeSeconds = 0.9f;
+    private float _noticeTimer;
+
     void OnEnable()
     {
-        _enemySFX.PlaySoundEnemyRun();
-        if (_stateMachine.lastState != _stateMachine._chaseState && _stateMachine.lastState != _stateMachine._attackState)
-        {
-            _enemySFX.PlaySoundBreathChase();
-        }
+        bool freshSighting = _stateMachine.lastState != _stateMachine._chaseState && _stateMachine.lastState != _stateMachine._attackState;
         _chaseTimer = 0;
         _timeChasingCounter = 0;
+        _isChasing = true;
+        if (_playerTransform != null) _lastKnownPlayerPosition = _playerTransform.position;
+        _stateColor = Color.red;
+        _lastPosition = transform.position;
+        _positionCheckCounter = 0f;
+
+        if (freshSighting && noticeSeconds > 0f)
+        {
+            // The beat before the chase: it stops dead and looks at you.
+            _noticeTimer = noticeSeconds;
+            if (_agent.isOnNavMesh) _agent.isStopped = true;
+            _agent.velocity = Vector3.zero;
+            SetAnimator(EnemyAnimatorState.Idle);
+            _enemySFX.PlaySoundDetect();
+        }
+        else
+        {
+            _noticeTimer = 0f;
+            StartRunning(freshSighting);
+        }
+    }
+
+    void StartRunning(bool withBreath)
+    {
+        _enemySFX.PlaySoundEnemyRun();
+        if (withBreath) _enemySFX.PlaySoundBreathChase();
+        if (_agent.isOnNavMesh) _agent.isStopped = false;
         _agent.speed = _chaseSpeed;
         _agent.acceleration = _highAcceleration;
         SetAnimator(EnemyAnimatorState.Run);
-        _stateColor = Color.red;
-
-        _lastPosition = transform.position;
-        _positionCheckCounter = 0f;
     }
 
     void Update()
     {
+        if (_noticeTimer > 0f)
+        {
+            _noticeTimer -= Time.deltaTime;
+            Vector3 look = _playerTransform.position - transform.position;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(look), 220f * Time.deltaTime);
+            if (_noticeTimer <= 0f) StartRunning(true);
+            return;
+        }
+
         RaycastHit hit;
         if (_visionController.CanSeePlayer(out hit, true))
         {
