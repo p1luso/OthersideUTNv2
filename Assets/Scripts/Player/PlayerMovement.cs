@@ -12,6 +12,8 @@ public class Movement : MonoBehaviour
     [SerializeField][Range(0.0f, 0.5f)] float _mouseSmoothTime = 0.03f;
     //[SerializeField] bool _cursorLock = true;
     [SerializeField] float _mouseSensitivity = 0.5f;
+    // Set from the options menu (GameSettings).
+    public float MouseSensitivity { get => _mouseSensitivity; set => _mouseSensitivity = value; }
 
     //-------PLAYER MOVEMENT VARIABLES----------
     public float _speed;

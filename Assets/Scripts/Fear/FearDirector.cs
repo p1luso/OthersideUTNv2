@@ -224,9 +224,11 @@ public class FearDirector : MonoBehaviour
     {
         if (_candle == null || _candle._light == null || _baseCandleIntensity <= 0f) return;
 
-        float amount = Mathf.Lerp(calmFlicker, panicFlicker, Fear);
-        float noise = Mathf.PerlinNoise(Time.time * Mathf.Lerp(6f, 18f, Fear), 0.37f);
-        float intensity = _baseCandleIntensity * (1f - amount * noise);
+        // A candle running out of wax shrinks and sputters even when calm.
+        float wax = CandleWax.Instance != null ? CandleWax.Instance.Brightness : 1f;
+        float amount = Mathf.Max(Mathf.Lerp(calmFlicker, panicFlicker, Fear), (1f - wax) * 0.8f);
+        float noise = Mathf.PerlinNoise(Time.time * Mathf.Lerp(6f, 18f, Mathf.Max(Fear, 1f - wax)), 0.37f);
+        float intensity = _baseCandleIntensity * wax * (1f - amount * noise);
 
         // Up close, the flame sometimes nearly dies.
         if (_gutterTimer <= 0f && Fear > 0.85f && Random.value < Time.deltaTime * 0.5f)

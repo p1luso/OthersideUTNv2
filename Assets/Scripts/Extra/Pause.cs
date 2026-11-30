@@ -1,32 +1,21 @@
 using UnityEngine;
-using UnityEngine.AI;
 
+// Reading a note used to hide every enemy (SetActive(false)) and bring them back
+// afterwards, which made them vanish and reset their behaviour. Notes now stop
+// time instead (see InteractableText), so these hooks only handle the player.
 public class Pause : MonoBehaviour
 {
-    private GameObject[] _enemies;
     public Movement playerMovement;
+
     void Start()
     {
-        _enemies = GameObject.FindGameObjectsWithTag("Enemy");
         playerMovement = GameObject.FindGameObjectWithTag("Player").GetComponent<Movement>();
     }
 
-    public void InteractableTextShowing()
-    {        
-        foreach (GameObject go in _enemies)
-        {
-            go.SetActive(false);
-        }
-        
-    }
+    public void InteractableTextShowing() { }
+
     public void InteractableTextNotShowing()
     {
         playerMovement.enabled = true;
-        foreach (GameObject go in _enemies)
-        {
-            go.SetActive(true);
-        }
-
-        
     }
 }

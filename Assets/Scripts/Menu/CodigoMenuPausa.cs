@@ -13,6 +13,7 @@ public class CodigoMenuPausa : MonoBehaviour
     public AudioMixer audioMixer; // Referencia al Audio Mixer
     private bool Pausa = false;
     private float originalVolume;
+    private bool _volumeLowered;
 
     // Start is called before the first frame update
     void Start()
@@ -27,6 +28,9 @@ public class CodigoMenuPausa : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P))
         {
+            // Esc belongs to the options screen while it's open (or just closed).
+            if (SettingsPanel.IsOpen || SettingsPanel.LastClosedFrame == Time.frameCount) return;
+
             if (!_interactableText.isShowing)
             {
                 if (Pausa == false)
@@ -40,8 +44,8 @@ public class CodigoMenuPausa : MonoBehaviour
             }
             else if (_interactableText.isShowing)
             {
+                // Closing the note restores time and sound itself.
                 _interactableText.HideText();
-                Resumir();
             }
         }
     }
@@ -57,8 +61,12 @@ public class CodigoMenuPausa : MonoBehaviour
         Cursor.visible = false;
         Cursor.lockState = CursorLockMode.Locked;
 
-        // Restaurar el volumen original del Audio Mixer
-        audioMixer.SetFloat("Volume", originalVolume);
+        // Restaurar el volumen original del Audio Mixer (solo si lo bajamos al pausar)
+        if (_volumeLowered)
+        {
+            audioMixer.SetFloat("Volume", originalVolume);
+            _volumeLowered = false;
+        }
     }
 
     public void PauseMenu()
@@ -73,7 +81,15 @@ public class CodigoMenuPausa : MonoBehaviour
 
         // Bajar el volumen del Audio Mixer para "pausar" el sonido
         audioMixer.GetFloat("Volume", out originalVolume);
+        _volumeLowered = true;
         audioMixer.SetFloat("Volume", -80f); // Baja el volumen, -80 dB es pr�cticamente silencioso
+    }
+
+    // OPCIONES button: hide the pause menu while the options screen is open.
+    public void AbrirOpciones()
+    {
+        ObjetoMenuPausa.SetActive(false);
+        SettingsPanel.Open(() => { if (Pausa) ObjetoMenuPausa.SetActive(true); });
     }
 
     public void IrAlMenu()

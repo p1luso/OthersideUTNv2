@@ -47,6 +47,7 @@ public class Interactable : MonoBehaviour
 
             Debug.Log("Clicked Interactable");
             playerInteraction.AddInteractionCount(1);
+            WorldDirector.Instance?.SoulCollected(transform.position, playerInteraction.interactionCount);
             GetComponent<Outline>().OutlineColor = Color.blue;
             if (playerInteraction.interactionCount <= playerInteraction.maxInteractions)
             {

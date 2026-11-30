@@ -23,7 +23,7 @@ public class Music : MonoBehaviour
     {
         _stateMachine = FindObjectsByType<StateMachine>();
         _player = GameObject.FindGameObjectWithTag("Player").GetComponent<Player>();
-        _volumeMusicFromOptions = 1f;
+        _volumeMusicFromOptions = GameSettings.MusicVolume;
     }
 
     void Update()

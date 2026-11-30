@@ -52,7 +52,8 @@ public class PostInteractableText : MonoBehaviour
 
     public void ShowText()
     {
-        interactablesRemaining = interactablesRemaining -= 1;
+        // Count from the real tally, never from a separate counter that can drift.
+        interactablesRemaining = Mathf.Max(0, interaction.maxInteractions - interaction.interactionCount);
 
         SetPostInteractionText();
 
@@ -69,10 +70,11 @@ public class PostInteractableText : MonoBehaviour
 
     private IEnumerator FadeInText()
     {
-        // Aseg�rate de que el texto est� completamente transparente al principio
+        // Asegúrate de que el texto esté completamente transparente al principio
         Color textColor = textMeshPro.color;
         textColor.a = 0.0f;
         textMeshPro.color = textColor;
+        _currentAlpha = 0f;   // start every fade from transparent
 
         // Muestra el canvas y el texto
         postInteractionCanvas.SetActive(true);
@@ -117,16 +119,19 @@ public class PostInteractableText : MonoBehaviour
     {
         
 
-        if (interactablesRemaining > 0)
-        {
-            postInteractionText = interactablesRemaining + " lost souls remaining. Press E to continue...";
-            return;
+        const string prompt = "\n<size=60%><alpha=#99>[E] continuar</size>";
 
-        }
-        else if (interactablesRemaining <= 0)
+        if (interactablesRemaining > 1)
         {
-            postInteractionText = "Find the exit at the central pillar.";
-            return;
+            postInteractionText = "Quedan " + interactablesRemaining + " almas.\nLa luz que la guardaba se apagó..." + prompt;
+        }
+        else if (interactablesRemaining == 1)
+        {
+            postInteractionText = "Queda una sola alma.\nCasi no queda luz." + prompt;
+        }
+        else
+        {
+            postInteractionText = "Ya no queda ninguna luz.\nEncontrá la salida en el pilar central." + prompt;
         }
 
 
