@@ -43,6 +43,7 @@ public class InteractableText : MonoBehaviour
         Color textColor = textMeshPro.color;
         textColor.a = 0.0f;
         textMeshPro.color = textColor;
+        currentAlpha = 0f;   // start every fade from transparent
 
         // Muestra el canvas y el texto
         canvas.SetActive(true);
