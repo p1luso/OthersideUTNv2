@@ -59,6 +59,59 @@ public static class ProceduralAudio
         return Make("Stinger", data);
     }
 
+    // Stone grinding on stone: rough, low-passed noise with an uneven rhythm.
+    public static AudioClip StoneScrape()
+    {
+        float length = 0.9f;
+        var data = new float[(int)(SampleRate * length)];
+        var rng = new System.Random(11);
+        float low = 0f, lower = 0f;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            float n = (float)rng.NextDouble() * 2f - 1f;
+            low += (n - low) * 0.08f;          // two one-pole low-passes
+            lower += (low - lower) * 0.15f;
+            float grit = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * 13f * t) * Mathf.Sin(2f * Mathf.PI * 3.1f * t);
+            float env = Mathf.Clamp01(t * 12f) * Mathf.Clamp01((length - t) * 5f);
+            data[i] = Mathf.Clamp(lower * 9f * grit * env, -1f, 1f);
+        }
+        return Make("StoneScrape", data);
+    }
+
+    // A breathy, unintelligible whisper: noise shaped by shifting "vowel" bands.
+    public static AudioClip Whisper(int seed)
+    {
+        float length = 1.8f;
+        var data = new float[(int)(SampleRate * length)];
+        var rng = new System.Random(seed);
+        float bp1 = 0f, bp1v = 0f, bp2 = 0f, bp2v = 0f;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            float n = (float)rng.NextDouble() * 2f - 1f;
+            // Two resonant filters whose centres drift like a mouth forming syllables.
+            float f1 = 500f + 350f * Mathf.Sin(2f * Mathf.PI * 2.3f * t + seed);
+            float f2 = 1700f + 700f * Mathf.Sin(2f * Mathf.PI * 3.7f * t + seed * 0.5f);
+            Resonate(ref bp1, ref bp1v, n, f1, 0.06f);
+            Resonate(ref bp2, ref bp2v, n, f2, 0.08f);
+            float syllables = Mathf.Max(0f, Mathf.Sin(2f * Mathf.PI * 3.3f * t + seed)) * 0.8f + 0.2f;
+            float env = Mathf.Clamp01(t * 6f) * Mathf.Clamp01((length - t) * 3f);
+            data[i] = Mathf.Clamp((bp1 * 0.6f + bp2 * 0.4f) * syllables * env * 0.6f, -1f, 1f);
+        }
+        return Make("Whisper", data);
+    }
+
+    // State-variable band-pass: 'band' is the output, 'low' is internal state.
+    static void Resonate(ref float band, ref float low, float x, float freq, float damping)
+    {
+        float f = 2f * Mathf.Sin(Mathf.PI * freq / SampleRate);
+        float q = 2f * damping + 0.1f;
+        low += f * band;
+        float high = x - low - q * band;
+        band += f * high;
+    }
+
     static void AddThump(float[] data, float start, float freq, float gain)
     {
         int offset = (int)(start * SampleRate);

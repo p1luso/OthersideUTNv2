@@ -1,0 +1,246 @@
+using UnityEngine;
+using UnityEngine.AI;
+
+// A statue that only moves while nobody is looking at it. In the dark (candle
+// off, or the flame guttering) it counts as unseen. While it moves you hear stone
+// grinding; the moment you look, it freezes and goes silent. If it reaches you
+// unseen it strikes, then vanishes somewhere else in the dark.
+[RequireComponent(typeof(Renderer))]
+public class Watcher : FearSource
+{
+    [Header("Movement")]
+    public float moveSpeed = 7f;
+    [Tooltip("It only hunts when the player is closer than this.")]
+    public float activationRadius = 45f;
+
+    [Header("Being seen")]
+    public float sightDistance = 40f;
+    [Tooltip("With the candle off, the player only sees it this close.")]
+    public float darkSightDistance = 3f;
+
+    [Header("Attack")]
+    public float attackDistance = 1.6f;
+    public float damage = 45f;
+    [Tooltip("Turning around to find it this close is a scare of its own.")]
+    public float revealDistance = 4f;
+    public Vector2 relocateDistance = new Vector2(25f, 40f);
+
+    [Header("Fear")]
+    public float fearRadius = 20f;
+
+    [Header("Model")]
+    [Tooltip("Turn this if the statue's face doesn't point at the player.")]
+    public float modelYawOffset = 0f;
+
+    [Header("Sound")]
+    [Range(0f, 1f)] public float scrapeVolume = 0.9f;
+
+    public bool Observed { get; private set; }
+
+    NavMeshAgent _agent;
+    Renderer _renderer;
+    Camera _camera;
+    Transform _player;
+    Player _playerHealth;
+    CandleLight _candle;
+    AudioSource _scrape;
+    Vector3 _lastSeenPosition;
+    float _repath;
+
+    void Start()
+    {
+        _renderer = GetComponent<Renderer>();
+        _camera = Camera.main;
+        var playerObject = GameObject.FindGameObjectWithTag("Player");
+        _player = playerObject.transform;
+        _playerHealth = playerObject.GetComponent<Player>();
+        _candle = FindAnyObjectByType<CandleLight>();
+
+        // The model's pivot isn't at its feet. Drop it onto the NavMesh first, or
+        // Unity refuses to create the agent.
+        float pivotHeight = transform.position.y - _renderer.bounds.min.y;
+        Vector3 feet = new Vector3(transform.position.x, _renderer.bounds.min.y, transform.position.z);
+        if (NavMesh.SamplePosition(feet, out var floor, 5f, NavMesh.AllAreas)) transform.position = floor.position;
+
+        _agent = GetComponent<NavMeshAgent>();
+        if (_agent == null) _agent = gameObject.AddComponent<NavMeshAgent>();
+        _agent.speed = moveSpeed;
+        _agent.acceleration = 200f;
+        _agent.angularSpeed = 0f;
+        _agent.updateRotation = false;
+        // Agent sizes are in the object's local units, and this model is scaled
+        // way down, so convert from metres.
+        float unit = Mathf.Max(transform.lossyScale.y, 0.0001f);
+        _agent.radius = 0.4f / unit;
+        _agent.height = 2f / unit;
+        _agent.autoBraking = false;
+        _agent.baseOffset = pivotHeight / unit;   // keeps its base on the floor
+        if (_agent.isOnNavMesh) _agent.Warp(floor.position);
+        else Debug.LogWarning($"Watcher '{name}' isn't on the NavMesh; it won't move.", this);
+
+        _scrape = gameObject.AddComponent<AudioSource>();
+        _scrape.clip = ProceduralAudio.StoneScrape();
+        _scrape.loop = true;
+        _scrape.spatialBlend = 1f;
+        _scrape.rolloffMode = AudioRolloffMode.Linear;
+        _scrape.minDistance = 2f;
+        _scrape.maxDistance = 30f;
+        _scrape.volume = scrapeVolume;
+        _scrape.playOnAwake = false;
+
+        _lastSeenPosition = transform.position;
+    }
+
+    void Update()
+    {
+        if (Time.timeScale == 0f || _player == null) { _scrape.Pause(); return; }
+
+        float distance = FlatDistance(transform.position, _player.position);
+        bool wasObserved = Observed;
+        Observed = IsObserved();
+
+        if (Observed)
+        {
+            Freeze();
+            // You turn around and it's right there.
+            if (!wasObserved && distance < revealDistance && Vector3.Distance(transform.position, _lastSeenPosition) > 0.5f)
+            {
+                FearDirector.Instance?.Jolt(0.95f, true);
+            }
+            _lastSeenPosition = transform.position;
+            return;
+        }
+
+        if (distance > activationRadius) { Freeze(); return; }
+
+        if (distance <= attackDistance)
+        {
+            Strike();
+            return;
+        }
+
+        Hunt();
+    }
+
+    void Hunt()
+    {
+        if (!_agent.isOnNavMesh) return;
+        _agent.isStopped = false;
+        _repath -= Time.deltaTime;
+        if (_repath <= 0f)
+        {
+            // The player's pivot is above the floor; aim at the floor under them.
+            if (NavMesh.SamplePosition(_player.position, out var target, 4f, NavMesh.AllAreas))
+            {
+                _agent.SetDestination(target.position);
+            }
+            _repath = 0.25f;
+        }
+        // Always facing you when you look back.
+        Vector3 look = _player.position - transform.position;
+        look.y = 0f;
+        if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look) * Quaternion.Euler(0f, modelYawOffset, 0f);
+
+        if (!_scrape.isPlaying) _scrape.Play();
+        _scrape.UnPause();
+    }
+
+    void Freeze()
+    {
+        if (_agent.isOnNavMesh) _agent.isStopped = true;
+        _agent.velocity = Vector3.zero;
+        if (_scrape.isPlaying) _scrape.Pause();
+    }
+
+    void Strike()
+    {
+        Freeze();
+        FearDirector.Instance?.Jolt(1f, true);
+        if (_playerHealth != null && !_playerHealth._isPlayerDead) _playerHealth.TakeDamage(damage);
+        Relocate();
+    }
+
+    // Disappears and turns up somewhere else, out of sight.
+    void Relocate()
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            Vector2 dir = Random.insideUnitCircle.normalized;
+            Vector3 guess = _player.position + new Vector3(dir.x, 0f, dir.y) * Random.Range(relocateDistance.x, relocateDistance.y);
+            if (NavMesh.SamplePosition(guess, out var hit, 8f, NavMesh.AllAreas))
+            {
+                _agent.Warp(hit.position);
+                _lastSeenPosition = hit.position;
+                if (!IsObserved()) return;
+            }
+        }
+    }
+
+    bool IsObserved()
+    {
+        if (_camera == null) _camera = Camera.main;
+        if (_camera == null) return false;
+
+        // A guttering flame is a blink: it gets to move.
+        if (FearDirector.Instance != null && FearDirector.Instance.CandleGuttering) return false;
+
+        Vector3 eye = _camera.transform.position;
+        Bounds bounds = _renderer.bounds;
+        float distance = Vector3.Distance(eye, bounds.center);
+        if (distance > sightDistance) return false;
+
+        bool candleOff = _candle != null && _candle._light != null && !_candle._light.enabled;
+        if (candleOff && distance > darkSightDistance) return false;
+
+        var planes = GeometryUtility.CalculateFrustumPlanes(_camera);
+        if (!GeometryUtility.TestPlanesAABB(planes, bounds)) return false;
+
+        // Seen if any of a few points on it has a clear line from the eye.
+        Vector3[] points =
+        {
+            bounds.center,
+            bounds.center + Vector3.up * bounds.extents.y * 0.8f,
+            bounds.center - Vector3.up * bounds.extents.y * 0.6f,
+        };
+        foreach (var point in points)
+        {
+            Vector3 toPoint = point - eye;
+            float length = toPoint.magnitude - 0.3f;
+            if (length <= 0f) return true;
+            if (ClearLine(eye, toPoint / toPoint.magnitude, length)) return true;
+        }
+        return false;
+    }
+
+    readonly RaycastHit[] _hits = new RaycastHit[16];
+
+    // True if nothing but the player's own body or this statue is in the way.
+    bool ClearLine(Vector3 from, Vector3 direction, float length)
+    {
+        int count = Physics.RaycastNonAlloc(from, direction, _hits, length, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Transform t = _hits[i].transform;
+            if (t.IsChildOf(transform) || t.IsChildOf(_player)) continue;
+            return false;
+        }
+        return true;
+    }
+
+    // Ignores height: the player's pivot sits well above the floor.
+    static float FlatDistance(Vector3 a, Vector3 b)
+    {
+        a.y = 0f;
+        b.y = 0f;
+        return Vector3.Distance(a, b);
+    }
+
+    public override float FearFor(Vector3 playerPosition)
+    {
+        float distance = FlatDistance(transform.position, playerPosition);
+        if (distance > fearRadius) return 0f;
+        float closeness = 1f - distance / fearRadius;
+        // Scarier while it's moving and you can't see it.
+        return closeness * (Observed ? 0.7f : 0.95f);
+    }
+}
