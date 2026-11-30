@@ -59,24 +59,26 @@ public static class ProceduralAudio
         return Make("Stinger", data);
     }
 
-    // Stone grinding on stone: rough, low-passed noise with an uneven rhythm.
-    public static AudioClip StoneScrape()
+    // One heavy stone footfall: a deep thud with a short crack of grit on top.
+    // Each seed gives a slightly different step so a sequence never sounds looped.
+    public static AudioClip StoneStep(int seed)
     {
-        float length = 0.9f;
+        float length = 0.5f;
         var data = new float[(int)(SampleRate * length)];
-        var rng = new System.Random(11);
-        float low = 0f, lower = 0f;
+        var rng = new System.Random(seed);
+        float baseFreq = 42f + (float)rng.NextDouble() * 14f;
+        float crackDecay = 30f + (float)rng.NextDouble() * 25f;
+        float low = 0f;
         for (int i = 0; i < data.Length; i++)
         {
             float t = (float)i / SampleRate;
+            float thud = Mathf.Sin(2f * Mathf.PI * baseFreq * (1f - 0.4f * t) * t) * Mathf.Exp(-t * 9f) * Mathf.Clamp01(t * 300f);
             float n = (float)rng.NextDouble() * 2f - 1f;
-            low += (n - low) * 0.08f;          // two one-pole low-passes
-            lower += (low - lower) * 0.15f;
-            float grit = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * 13f * t) * Mathf.Sin(2f * Mathf.PI * 3.1f * t);
-            float env = Mathf.Clamp01(t * 12f) * Mathf.Clamp01((length - t) * 5f);
-            data[i] = Mathf.Clamp(lower * 9f * grit * env, -1f, 1f);
+            low += (n - low) * 0.25f;
+            float crack = low * Mathf.Exp(-t * crackDecay) * 1.6f;
+            data[i] = Mathf.Clamp(thud * 0.9f + crack, -1f, 1f);
         }
-        return Make("StoneScrape", data);
+        return Make("StoneStep", data);
     }
 
     // A breathy, unintelligible whisper: noise shaped by shifting "vowel" bands.

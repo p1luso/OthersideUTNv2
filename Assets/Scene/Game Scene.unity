@@ -18573,7 +18573,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 18a0c7b6fae4d2a43a6e6ef7d45f1e6f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Watcher
-  moveSpeed: 7
+  moveSpeed: 5.2
   activationRadius: 45
   sightDistance: 40
   darkSightDistance: 3
@@ -18583,7 +18583,10 @@ MonoBehaviour:
   relocateDistance: {x: 25, y: 40}
   fearRadius: 20
   modelYawOffset: 90
-  scrapeVolume: 0.9
+  lampSafeFraction: 0.55
+  minLampIntensity: 2
+  stepVolume: 1
+  stepSpacing: 1.9
 --- !u!1 &531873271
 GameObject:
   m_ObjectHideFlags: 0
@@ -22965,7 +22968,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 18a0c7b6fae4d2a43a6e6ef7d45f1e6f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Watcher
-  moveSpeed: 7
+  moveSpeed: 5.2
   activationRadius: 45
   sightDistance: 40
   darkSightDistance: 3
@@ -22975,7 +22978,10 @@ MonoBehaviour:
   relocateDistance: {x: 25, y: 40}
   fearRadius: 20
   modelYawOffset: 90
-  scrapeVolume: 0.9
+  lampSafeFraction: 0.55
+  minLampIntensity: 2
+  stepVolume: 1
+  stepSpacing: 1.9
 --- !u!1 &587083525
 GameObject:
   m_ObjectHideFlags: 0

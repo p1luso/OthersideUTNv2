@@ -2,14 +2,19 @@ using UnityEngine;
 using UnityEngine.AI;
 
 // A statue that only moves while nobody is looking at it. In the dark (candle
-// off, or the flame guttering) it counts as unseen. While it moves you hear stone
-// grinding; the moment you look, it freezes and goes silent. If it reaches you
-// unseen it strikes, then vanishes somewhere else in the dark.
+// off, or the flame guttering) it counts as unseen. While it moves you hear heavy
+// stone footsteps; the moment you look, it freezes and goes silent. If it reaches
+// you unseen it strikes, then vanishes somewhere else in the dark.
+//
+// Ways out: it's slower than walking, so you can always back away from it while
+// watching it; it never steps into the glow of the level's lamps; and it loses
+// interest once you're far enough away.
 [RequireComponent(typeof(Renderer))]
 public class Watcher : FearSource
 {
     [Header("Movement")]
-    public float moveSpeed = 7f;
+    [Tooltip("Slower than the player's walk (6) so walking away always works.")]
+    public float moveSpeed = 5.2f;
     [Tooltip("It only hunts when the player is closer than this.")]
     public float activationRadius = 45f;
 
@@ -32,10 +37,21 @@ public class Watcher : FearSource
     [Tooltip("Turn this if the statue's face doesn't point at the player.")]
     public float modelYawOffset = 0f;
 
+    [Header("Safe light")]
+    [Tooltip("It won't move while it's inside this fraction of a lamp's range.")]
+    [Range(0f, 1f)] public float lampSafeFraction = 0.55f;
+    [Tooltip("Lamps dimmer than this don't count as safe.")]
+    public float minLampIntensity = 2f;
+
     [Header("Sound")]
-    [Range(0f, 1f)] public float scrapeVolume = 0.9f;
+    [Range(0f, 1f)] public float stepVolume = 1f;
+    [Tooltip("Metres between footsteps, give or take a little.")]
+    public float stepSpacing = 1.9f;
 
     public bool Observed { get; private set; }
+
+    // Lamps shared by every Watcher, found once per scene.
+    static Light[] _lamps;
 
     NavMeshAgent _agent;
     Renderer _renderer;
@@ -43,7 +59,9 @@ public class Watcher : FearSource
     Transform _player;
     Player _playerHealth;
     CandleLight _candle;
-    AudioSource _scrape;
+    AudioSource _steps;
+    AudioClip[] _stepClips;
+    float _untilNextStep;
     Vector3 _lastSeenPosition;
     float _repath;
 
@@ -78,22 +96,50 @@ public class Watcher : FearSource
         if (_agent.isOnNavMesh) _agent.Warp(floor.position);
         else Debug.LogWarning($"Watcher '{name}' isn't on the NavMesh; it won't move.", this);
 
-        _scrape = gameObject.AddComponent<AudioSource>();
-        _scrape.clip = ProceduralAudio.StoneScrape();
-        _scrape.loop = true;
-        _scrape.spatialBlend = 1f;
-        _scrape.rolloffMode = AudioRolloffMode.Linear;
-        _scrape.minDistance = 2f;
-        _scrape.maxDistance = 30f;
-        _scrape.volume = scrapeVolume;
-        _scrape.playOnAwake = false;
+        _steps = gameObject.AddComponent<AudioSource>();
+        _steps.spatialBlend = 1f;
+        _steps.rolloffMode = AudioRolloffMode.Linear;
+        _steps.minDistance = 2f;
+        _steps.maxDistance = 30f;
+        _steps.playOnAwake = false;
+        _stepClips = new AudioClip[6];
+        for (int i = 0; i < _stepClips.Length; i++) _stepClips[i] = ProceduralAudio.StoneStep(100 + i * 31);
+        _untilNextStep = stepSpacing;
+
+        if (_lamps == null || _lamps.Length == 0 || _lamps[0] == null) FindLamps();
 
         _lastSeenPosition = transform.position;
     }
 
+    void FindLamps()
+    {
+        var all = FindObjectsByType<Light>();
+        var lamps = new System.Collections.Generic.List<Light>();
+        foreach (var l in all)
+        {
+            if (l.type != LightType.Point && l.type != LightType.Spot) continue;
+            if (l.range < 3f || l.intensity < minLampIntensity) continue;
+            if (_candle != null && l == _candle._light) continue;
+            if (l.transform.IsChildOf(_player)) continue;
+            lamps.Add(l);
+        }
+        _lamps = lamps.ToArray();
+    }
+
+    // Inside a lamp's glow: it can't move there.
+    bool InLamplight(Vector3 position)
+    {
+        foreach (var l in _lamps)
+        {
+            if (l == null || !l.enabled || !l.gameObject.activeInHierarchy) continue;
+            if (FlatDistance(l.transform.position, position) < l.range * lampSafeFraction) return true;
+        }
+        return false;
+    }
+
     void Update()
     {
-        if (Time.timeScale == 0f || _player == null) { _scrape.Pause(); return; }
+        if (Time.timeScale == 0f || _player == null) return;
 
         float distance = FlatDistance(transform.position, _player.position);
         bool wasObserved = Observed;
@@ -112,6 +158,14 @@ public class Watcher : FearSource
         }
 
         if (distance > activationRadius) { Freeze(); return; }
+
+        // The player is standing in a lamp's glow, or it would have to walk into
+        // one: it waits at the edge of the dark.
+        if (InLamplight(_player.position) || InLamplight(transform.position + _agent.velocity.normalized * 0.8f))
+        {
+            Freeze();
+            return;
+        }
 
         if (distance <= attackDistance)
         {
@@ -141,15 +195,20 @@ public class Watcher : FearSource
         look.y = 0f;
         if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look) * Quaternion.Euler(0f, modelYawOffset, 0f);
 
-        if (!_scrape.isPlaying) _scrape.Play();
-        _scrape.UnPause();
+        // A heavy footfall every couple of metres, never the same one twice in a row.
+        _untilNextStep -= _agent.velocity.magnitude * Time.deltaTime;
+        if (_untilNextStep <= 0f)
+        {
+            _untilNextStep = stepSpacing * Random.Range(0.8f, 1.25f);
+            _steps.pitch = Random.Range(0.85f, 1.1f);
+            _steps.PlayOneShot(_stepClips[Random.Range(0, _stepClips.Length)], stepVolume * Random.Range(0.75f, 1f));
+        }
     }
 
     void Freeze()
     {
         if (_agent.isOnNavMesh) _agent.isStopped = true;
         _agent.velocity = Vector3.zero;
-        if (_scrape.isPlaying) _scrape.Pause();
     }
 
     void Strike()
