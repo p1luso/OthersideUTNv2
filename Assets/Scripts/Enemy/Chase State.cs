@@ -15,6 +15,7 @@ public class ChaseState : Enemy
     private Vector3 _lastPosition;
     private float _positionCheckCounter = 0f;
     private float _positionCheckDuration = 3f;
+    private float _stuckDistance = 0.5f; // Minimum distance to move in each check window
 
     protected override void Awake()
     {
@@ -31,7 +32,7 @@ public class ChaseState : Enemy
     void OnEnable()
     {
         _enemySFX.PlaySoundEnemyRun();
-        if (_stateMachine.lastState != _stateMachine._chaseState || _stateMachine.lastState != _stateMachine._attackState)
+        if (_stateMachine.lastState != _stateMachine._chaseState && _stateMachine.lastState != _stateMachine._attackState)
         {
             _enemySFX.PlaySoundBreathChase();
         }
@@ -98,22 +99,26 @@ public class ChaseState : Enemy
         }
     }
 
+    // Compares the current position with the one sampled at the start of each
+    // check window, so normal per-frame movement is never mistaken for being stuck.
     private void CheckIfStuck()
     {
-        if (Vector3.Distance(transform.position, _lastPosition) < 0.2f)  // Ajusta la distancia m�nima
+        _positionCheckCounter += Time.deltaTime;
+        if (_positionCheckCounter < _positionCheckDuration)
         {
-            _positionCheckCounter += Time.deltaTime;
-            if (_positionCheckCounter >= _positionCheckDuration)
-            {
-                _stateMachine.ChangeState(_stateMachine._alertState);
-                return;
-            }
-        }
-        else
-        {
-            _positionCheckCounter = 0f;
+            return;
         }
 
+        // Only "stuck" if it barely moved while it still had path left to walk.
+        bool stuck = Vector3.Distance(transform.position, _lastPosition) < _stuckDistance
+                     && !_agent.pathPending
+                     && _agent.remainingDistance > _agent.stoppingDistance + _stuckDistance;
+        _positionCheckCounter = 0f;
         _lastPosition = transform.position;
+
+        if (stuck)
+        {
+            _stateMachine.ChangeState(_stateMachine._alertState);
+        }
     }
 }
