@@ -21,7 +21,7 @@ public class AttackState : Enemy
     void Start()
     {
         _agent = GetComponent<NavMeshAgent>();
-        _player = FindObjectOfType<Player>();
+        _player = FindAnyObjectByType<Player>();
         _stateColor = Color.yellow;
     }
     void Update()

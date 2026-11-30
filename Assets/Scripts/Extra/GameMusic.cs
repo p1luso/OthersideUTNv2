@@ -21,7 +21,7 @@ public class Music : MonoBehaviour
 
     private void Start()
     {
-        _stateMachine = FindObjectsOfType<StateMachine>();
+        _stateMachine = FindObjectsByType<StateMachine>();
         _player = GameObject.FindGameObjectWithTag("Player").GetComponent<Player>();
         _volumeMusicFromOptions = 1f;
     }
