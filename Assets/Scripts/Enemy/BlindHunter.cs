@@ -80,12 +80,31 @@ public class BlindHunter : FearSource
         for (int i = 0; i < _clicks.Length; i++) _clicks[i] = ProceduralAudio.Click(300 + i * 13);
         _shriek = ProceduralAudio.Shriek();
 
-        if (randomStart) MoveToRandomStart();
-        _home = transform.position;
         IsAwake = wakeOnSoul <= 0;
         SetState(State.Wander);
         Animate(false, false);
-        if (!IsAwake && _agent.isOnNavMesh) _agent.isStopped = true;
+        if (IsAwake) Arrive();
+        else
+        {
+            // Asleep it isn't in the world at all: a frozen body standing around looked like a bug.
+            SetVisible(false);
+            if (_agent.isOnNavMesh) _agent.isStopped = true;
+        }
+    }
+
+    // Appears somewhere far away and out of sight, the moment it wakes.
+    void Arrive()
+    {
+        if (randomStart) MoveToRandomStart();
+        _home = transform.position;
+        SetVisible(true);
+        if (_agent.isOnNavMesh) _agent.isStopped = false;
+    }
+
+    void SetVisible(bool visible)
+    {
+        foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = visible;
+        if (_voice != null) _voice.mute = !visible;
     }
 
     void Update()
@@ -96,7 +115,7 @@ public class BlindHunter : FearSource
             var world = WorldDirector.Instance;
             if (world == null || world.SoulsCollected < wakeOnSoul) return;
             IsAwake = true;
-            _agent.isStopped = false;
+            Arrive();
             HintSystem.Instance?.Show("blind-awake", "Otra cosa despertó. No te ve.\nTe escucha. Agachate y caminá despacio.");
         }
 
