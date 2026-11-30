@@ -151,9 +151,30 @@ public class FearDirector : MonoBehaviour
             target = Mathf.Max(target, proximity * stateFactor);
         }
 
+        foreach (var source in FearSource.All)
+        {
+            if (source != null) target = Mathf.Max(target, source.FearFor(me));
+        }
+
         float speed = target > Fear ? riseSpeed : fallSpeed;
         Fear = Mathf.MoveTowards(Fear, target, speed * Time.deltaTime);
         _punch = Mathf.MoveTowards(_punch, 0f, Time.deltaTime * 1.2f);
+    }
+
+    // Lets other scares (the Watcher, hallucinations) jolt the player.
+    public static FearDirector Instance { get; private set; }
+
+    void Awake() { Instance = this; }
+
+    // True while the candle has nearly gone out: the player is effectively blind.
+    public bool CandleGuttering => _gutterTimer > 0f;
+
+    public void Jolt(float fear, bool stinger)
+    {
+        if (stinger) _stingerSource.PlayOneShot(_stingerSource.clip, stingerVolume);
+        _punch = Mathf.Max(_punch, stinger ? 1f : 0.5f);
+        Fear = Mathf.Max(Fear, fear);
+        _nextBeat = 0f;
     }
 
     void OnSpotted()
